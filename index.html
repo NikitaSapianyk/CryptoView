@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TON / GRAM — график цены</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0e0e0e;
+      --tile: #1c1c1c;
+      --ink: #EAF1F6;
+      --mute: #7f7f7f;
+      --up: #3DD598;
+      --down: #FF6B63;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      margin: 0
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh
+    }
+
+    main {
+      height: 100vh;
+      height: 100dvh;
+      min-height: 560px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 28px clamp(16px, 3vw, 48px) 24px
+    }
+
+    .head {
+      display: flex;
+      gap: 20px;
+      align-items: center
+    }
+
+    .coin {
+      flex: none;
+      width: 96px;
+      height: 96px
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.9rem, 5vw, 2.6rem);
+      font-weight: 700;
+      line-height: 1.1;
+      height: 1.1em;
+      white-space: nowrap
+    }
+
+    .sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 10px;
+      margin-top: 6px;
+      min-height: 24px;
+      line-height: 1.4;
+      color: var(--mute);
+      font-size: .95rem
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-style: normal;
+      font-size: .75rem;
+      color: var(--up);
+      background: color-mix(in srgb, var(--up) 14%, transparent);
+      padding: 2px 9px;
+      border-radius: 99px
+    }
+
+    .pill s {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--up)
+    }
+
+    .quote {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 12px;
+      margin-top: 12px;
+      min-height: clamp(2.4rem, 8vw, 3.4rem);
+      font-variant-numeric: tabular-nums
+    }
+
+    #price {
+      font-size: clamp(2.4rem, 8vw, 3.4rem);
+      font-weight: 700;
+      line-height: 1
+    }
+
+    .quote small {
+      font-size: .9rem;
+      color: var(--mute)
+    }
+
+    #change {
+      font-size: 1.1rem;
+      font-weight: 600
+    }
+
+    .upd {
+      margin-top: 6px;
+      min-height: 1.4em;
+      line-height: 1.4;
+      color: var(--mute);
+      font-size: .9rem
+    }
+
+    .up {
+      color: var(--up)
+    }
+
+    .down {
+      color: var(--down)
+    }
+
+    .stage { display: flex; gap: 8px; flex: 1 1 0; min-height: 0; margin-top: 16px; position: relative }
+    #chart { flex: 1 1 0; min-width: 0; min-height: 0; position: relative; overflow: hidden }
+    .tools { flex: none; width: 44px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; scrollbar-width: none }
+    .tools button { width: 40px; height: 34px; flex: none; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--mute); cursor: pointer }
+    .tools button:hover { color: var(--ink); background: color-mix(in srgb, var(--tile) 60%, transparent) }
+    .tools button[aria-pressed="true"] { color: var(--ink); background: var(--tile) }
+    .tools hr { width: 26px; border: 0; border-top: 1px solid var(--tile); margin: 5px auto; flex: none }
+    .tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+
+    #chart a[href*="tradingview"],
+    #tv-attr-logo {
+      display: none !important
+    }
+
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+      gap: 6px;
+      margin-top: 12px
+    }
+
+    .tiles button {
+      font: inherit;
+      color: var(--ink);
+      background: none;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 8px;
+      cursor: pointer;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .tiles button:hover {
+      background: color-mix(in srgb, var(--tile) 60%, transparent)
+    }
+
+    .tiles button[aria-pressed="true"] {
+      background: var(--tile)
+    }
+
+    .tiles button:focus-visible {
+      outline: 2px solid var(--mute);
+      outline-offset: 2px
+    }
+
+    .tiles span {
+      font-size: .95rem
+    }
+
+    .tiles b {
+      font-size: .9rem;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--mute)
+    }
+
+    .adv {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font: inherit;
+      font-size: .9rem;
+      color: var(--ink);
+      background: none;
+      border: 1px solid var(--tile);
+      border-radius: 10px;
+      padding: 9px 14px;
+      cursor: pointer
+    }
+
+    .adv:hover {
+      background: color-mix(in srgb, var(--tile) 60%, transparent)
+    }
+
+    .adv[aria-pressed="true"] {
+      background: var(--tile)
+    }
+
+    .adv:focus-visible {
+      outline: 2px solid var(--mute);
+      outline-offset: 2px
+    }
+
+    .actions { margin-left: auto; align-self: flex-start; display: flex; gap: 8px }
+    #calc { position: absolute; right: clamp(16px, 3vw, 48px); top: 84px; z-index: 20; width: 320px; background: var(--tile); border-radius: 14px; padding: 16px 16px 14px; box-shadow: 0 12px 40px #000a }
+    #calc h2 { margin: 0 0 2px; font-size: 1rem }
+    #calc label { display: block; font-size: .8rem; color: var(--mute); margin: 12px 0 5px }
+    #calc .row { display: flex; align-items: center; gap: 8px }
+    #calc input { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; color: var(--ink); background: var(--bg); border: 1px solid #2c2c2c; border-radius: 10px; padding: 10px 12px; font-variant-numeric: tabular-nums }
+    #calc input:focus { outline: 2px solid var(--mute) }
+    #calc .unit { width: 46px; font-size: .85rem; color: var(--mute) }
+    #calc .res { margin-top: 14px; font-size: .95rem; font-variant-numeric: tabular-nums; min-height: 1.4em }
+
+    .dd { position: relative; flex: none }
+    .ddb { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: .95rem; color: var(--ink); background: none; border: 1px solid var(--tile); border-radius: 10px; padding: 9px 12px; cursor: pointer }
+    .ddb:hover, .ddb[aria-expanded="true"] { background: var(--tile) }
+    .ddb:focus-visible, .ddm button:focus-visible { outline: 2px solid var(--mute); outline-offset: 2px }
+    .lg { width: 20px; height: 20px; flex: none; border-radius: 50% }
+    .ddb svg { width: 12px; height: 12px; fill: none; stroke: var(--mute); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s }
+    .ddb[aria-expanded="true"] svg { transform: rotate(180deg) }
+    .ddm { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 190px; max-height: 60vh; overflow-y: auto; background: var(--tile); border-radius: 12px; padding: 6px; box-shadow: 0 12px 40px #000a }
+    .ddm.r { left: auto; right: 0; min-width: 150px }
+    .ddm[hidden] { display: none }
+    .ddm button { width: 100%; display: flex; align-items: center; gap: 10px; font: inherit; font-size: .95rem; color: var(--ink); background: none; border: 0; border-radius: 8px; padding: 9px 10px; cursor: pointer; text-align: left }
+    .ddm button:hover { background: color-mix(in srgb, var(--bg) 55%, transparent) }
+    .ddm button[aria-selected="true"] { background: var(--bg) }
+        .ddm button small { margin-left: auto; color: var(--mute); font-size: .8rem }
+    .actions { justify-content: flex-end } .adv, .ddb { white-space: nowrap }
+    @media (max-width: 520px) { .sub { min-height: 48px } }
+    @media (max-width: 720px) { .head { flex-wrap: wrap } .actions { margin-left: 0; width: 100%; justify-content: flex-start; flex-wrap: wrap } }
+
+    #status {
+      min-height: 1.4em;
+      margin-top: 14px;
+      font-size: .9rem;
+      color: var(--down)
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <header class="head">
+      <div class="dd" id="coinDd">
+        <button class="ddb" id="coinBtn" aria-haspopup="listbox" aria-expanded="false" data-i18n-aria="coinsLbl" aria-label="Криптовалюта"><svg class="lg" id="coinBtnLogo" viewBox="0 0 96 96" aria-hidden="true"></svg><span id="coinBtnTxt">GRAM</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4"/></svg></button>
+        <div class="ddm" id="coinMenu" role="listbox" hidden></div>
+      </div>
+      <svg class="coin" id="coinSvg" viewBox="0 0 96 96" aria-hidden="true">
+        <circle cx="48" cy="48" r="48" fill="#0A8BD6" />
+        <g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M27 29h42a3.5 3.5 0 0 1 3 5.2L51 70.5a3.5 3.5 0 0 1-6 0L24 34.2A3.5 3.5 0 0 1 27 29z" />
+          <path d="M48 30v36" />
+        </g>
+      </svg>
+      <div>
+        <h1 id="name">Gram</h1>
+        <div class="sub">
+          <span id="symTag">GRAMUSDT</span><span>·</span><span>Binance</span><span id="subDot">·</span><span id="subName">ранее Toncoin (TON)</span>
+          <em class="pill"><s></s><span data-i18n="open">Открыт</span></em>
+        </div>
+        <div class="quote">
+          <span id="price">…</span><small>USDT</small><span id="change"></span>
+        </div>
+        <div class="upd" id="updated"></div>
+      </div>
+      <div class="actions">
+      <button class="adv" id="calcBtn" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="1.5" width="10" height="13" rx="1.5" /><path d="M5.5 4.5h5M5.5 8h1M9.5 8h1M5.5 11h1M9.5 11h1" />
+        </svg>
+        <span data-i18n="calc">Калькулятор</span>
+      </button>
+      <button class="adv" id="adv" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 2v12M3 5h4v6H3zM12 1v14M10 4h4v7h-4z" />
+        </svg>
+        <span>Продвинутый график</span>
+      </button>
+      <div class="dd" id="langDd">
+        <button class="ddb" id="langBtn" aria-haspopup="listbox" aria-expanded="false" data-i18n-aria="lang" aria-label="Язык"><span id="langBtnTxt">EN</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4"/></svg></button>
+        <div class="ddm r" id="langMenu" role="listbox" hidden></div>
+      </div>
+      </div>
+    </header>
+
+    <div id="calc" hidden>
+      <h2 data-i18n="calc">Калькулятор</h2>
+      <label for="cAmt" data-i18n="calcHave">Сколько у вас GRAM</label>
+      <div class="row"><input id="cAmt" inputmode="decimal" placeholder="0" autocomplete="off"><span class="unit" id="cUnit">GRAM</span></div>
+      <label for="cVal" data-i18n="calcNow">Стоимость сейчас</label>
+      <div class="row"><input id="cVal" inputmode="decimal" placeholder="0" autocomplete="off"><span class="unit">USDT</span></div>
+      <label for="cBuy" data-i18n="calcBuy">Цена покупки за 1 GRAM (необязательно)</label>
+      <div class="row"><input id="cBuy" inputmode="decimal" data-i18n-ph="calcBuyPh" placeholder="например 1,25" autocomplete="off"><span class="unit">USDT</span></div>
+      <div class="res" id="cRes"></div>
+    </div>
+    <div class="stage"><div class="tools" id="tools"></div><div id="chart"></div></div>
+    <div class="tiles" id="tiles" role="group" data-i18n-aria="period" aria-label="Период"></div>
+    <div id="status" role="status"></div>
+  </main>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <script>
+    // GRAM: 1 TON = 1 GRAM, история TON подшивается к GRAM
+    const COINS = [
+      { s: "GRAMUSDT", sym: "GRAM", name: "Gram", tt: "TON / GRAM", prec: 4, color: "#0A8BD6", old: "TONUSDT" },
+      { s: "BTCUSDT", sym: "BTC", name: "Bitcoin", tt: "BTC", prec: 2, color: "#F7931A" },
+      { s: "ETHUSDT", sym: "ETH", name: "Ethereum", tt: "ETH", prec: 2, color: "#627EEA" },
+      { s: "BNBUSDT", sym: "BNB", name: "BNB", tt: "BNB", prec: 2, color: "#F3BA2F", fg: "#1a1a1a" },
+      { s: "SOLUSDT", sym: "SOL", name: "Solana", tt: "SOL", prec: 2, color: "#9945FF" },
+      { s: "XRPUSDT", sym: "XRP", name: "XRP", tt: "XRP", prec: 4, color: "#00AAE4" },
+      { s: "DOGEUSDT", sym: "DOGE", name: "Dogecoin", tt: "DOGE", prec: 5, color: "#C2A633", fg: "#1a1a1a" },
+      { s: "ADAUSDT", sym: "ADA", name: "Cardano", tt: "ADA", prec: 4, color: "#2A71D0" }
+    ];
+
+    // Логотипы (viewBox 0 0 96 96), без градиентов — чтобы работали и в скрытом меню
+    const dots = (cx, cy, n, r, dr, off = 0) => Array.from({ length: n }, (_, k) => {
+      const a = (off + k * 360 / n) * Math.PI / 180;
+      return `<circle cx="${(cx + r * Math.cos(a)).toFixed(1)}" cy="${(cy + r * Math.sin(a)).toFixed(1)}" r="${dr}"/>`;
+    }).join("");
+    const LOGOS = {
+      GRAM: `<circle cx="48" cy="48" r="48" fill="#0A8BD6"/><g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M27 29h42a3.5 3.5 0 0 1 3 5.2L51 70.5a3.5 3.5 0 0 1-6 0L24 34.2A3.5 3.5 0 0 1 27 29z"/><path d="M48 30v36"/></g>`,
+      BTC: `<circle cx="48" cy="48" r="48" fill="#F7931A"/><g transform="translate(0 0) scale(3)"><path fill="#fff" d="M23.189 14.02c.314-2.096-1.283-3.223-3.465-3.975l.708-2.84-1.728-.43-.69 2.765c-.454-.114-.92-.22-1.385-.326l.695-2.783L15.596 6l-.708 2.839c-.376-.086-.745-.169-1.104-.26l.002-.009-2.384-.595-.46 1.846s1.283.294 1.256.312c.7.175.826.638.805 1.006l-.806 3.235c.048.012.11.03.18.057l-.183-.045-1.13 4.532c-.086.212-.303.531-.793.41.018.025-1.256-.313-1.256-.313l-.858 1.978 2.25.561c.418.105.828.215 1.231.318l-.715 2.872 1.727.43.708-2.84c.472.127.93.245 1.378.357l-.706 2.828 1.728.43.715-2.866c2.948.558 5.164.333 6.097-2.333.752-2.146-.037-3.385-1.588-4.192 1.13-.26 1.98-1.003 2.207-2.538zm-3.95 5.538c-.533 2.147-4.148.986-5.32.695l.95-3.805c1.172.293 4.929.872 4.37 3.11zm.535-5.569c-.487 1.953-3.495.96-4.47.717l.86-3.45c.975.243 4.118.696 3.61 2.733z"/></g>`,
+      ETH: `<circle cx="48" cy="48" r="48" fill="#627EEA"/><g fill="#fff"><path d="M48 16L47.6 17.4V57.6L48 58 68 46.2z" opacity=".6"/><path d="M48 16L28 46.2 48 58V16z"/><path d="M48 62.5L47.8 62.8V79.4L48 80 68 50.7z" opacity=".6"/><path d="M48 80V62.5L28 50.7z"/><path d="M48 58L68 46.2 48 37.4z" opacity=".2"/><path d="M28 46.2L48 58V37.4z" opacity=".45"/></g>`,
+      BNB: `<circle cx="48" cy="48" r="48" fill="#F3BA2F"/><g fill="#fff"><path d="M48 40l8 8-8 8-8-8z"/><path d="M48 21l13 13-5.5 5.5L48 32l-7.5 7.5L35 34z"/><path d="M48 75L35 62l5.5-5.5L48 64l7.5-7.5L61 62z"/><path d="M23 48l7-7 7 7-7 7z" transform="translate(-2 0)"/><path d="M59 48l7-7 7 7-7 7z" transform="translate(2 0)"/></g>`,
+      SOL: `<circle cx="48" cy="48" r="48" fill="#111"/><path d="M32 29H73L65 39H24z" fill="#14F195"/><path d="M24 43H65L73 53H32z" fill="#6AA8DA"/><path d="M32 57H73L65 67H24z" fill="#9945FF"/>`,
+      XRP: `<circle cx="48" cy="48" r="48" fill="#23292F"/><g fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path d="M26 28l17 16a7.5 7.5 0 0 0 10 0l17-16"/><path d="M26 68l17-16a7.5 7.5 0 0 1 10 0l17 16"/></g>`,
+      DOGE: `<circle cx="48" cy="48" r="48" fill="#C2A633"/><g fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"><path d="M34 28v40h11c15 0 23-8 23-20S60 28 45 28z"/><path d="M26 48h28"/></g>`,
+      ADA: `<circle cx="48" cy="48" r="48" fill="#0033AD"/><g fill="#fff"><circle cx="48" cy="48" r="5"/>${dots(48, 48, 6, 15, 3, 0)}${dots(48, 48, 6, 29, 3.6, 30)}${dots(48, 48, 6, 29, 2.6, 0)}</g>`
+    };
+    const logo = c => LOGOS[c.sym] || "";
+    let COIN = COINS[0];
+    try { COIN = COINS.find(c => c.s === localStorage.getItem("coin")) || COINS[0]; } catch (e) { }
+    let SYMBOL = COIN.s;
+
+    const LOCALES = { ru: "ru-RU", en: "en-US", uk: "uk-UA" }, LIDX = { ru: 0, en: 1, uk: 2 };
+    let LANG = "en";
+    try { LANG = localStorage.getItem("lang"); } catch (e) { }
+    if (!LOCALES[LANG]) LANG = "en";
+    const LANG_LIST = [["en", "EN", "English"], ["uk", "UA", "Українська"], ["ru", "RU", "Русский"]];
+    const LOC = () => LOCALES[LANG];
+    //            ru | en | uk
+    const I18N = {
+      lang: ["Язык", "Language", "Мова"],
+      coinsLbl: ["Криптовалюта", "Cryptocurrency", "Криптовалюта"],
+      period: ["Период", "Period", "Період"],
+      chart: ["график цены", "price chart", "графік ціни"],
+      open: ["Открыт", "Open", "Відкрито"],
+      formerly: ["ранее Toncoin (TON)", "formerly Toncoin (TON)", "раніше Toncoin (TON)"],
+      calc: ["Калькулятор", "Calculator", "Калькулятор"],
+      calcHave: ["Сколько у вас {c}", "How much {c} do you have", "Скільки у вас {c}"],
+      calcNow: ["Стоимость сейчас", "Current value", "Вартість зараз"],
+      calcBuy: ["Цена покупки за 1 {c} (необязательно)", "Buy price per 1 {c} (optional)", "Ціна купівлі за 1 {c} (необов’язково)"],
+      calcBuyPh: ["например 1,25", "e.g. 1.25", "наприклад 1,25"],
+      profit: ["Прибыль:", "Profit:", "Прибуток:"],
+      loss: ["Убыток:", "Loss:", "Збиток:"],
+      now: ["Сейчас: 1 {c} = {p} USDT", "Now: 1 {c} = {p} USDT", "Зараз: 1 {c} = {p} USDT"],
+      adv: ["Продвинутый график", "Advanced chart", "Розширений графік"],
+      basic: ["Обычный график", "Basic chart", "Звичайний графік"],
+      prev: ["Закрытие предыдущего дня", "Previous day close", "Закриття попереднього дня"],
+      updToday: ["Обновлено сегодня в {t}", "Updated today at {t}", "Оновлено сьогодні о {t}"],
+      upd: ["Обновлено {d} в {t}", "Updated {d} at {t}", "Оновлено {d} о {t}"],
+      err: ["Не удалось загрузить данные Binance. Проверьте соединение — повторим через минуту.",
+        "Couldn’t load Binance data. Check your connection — we’ll retry in a minute.",
+        "Не вдалося завантажити дані Binance. Перевірте з’єднання — повторимо за хвилину."],
+      t24h: ["24 часа", "24 hours", "24 години"],
+      t1w: ["1 неделя", "1 week", "1 тиждень"],
+      t1m: ["1 месяц", "1 month", "1 місяць"],
+      t3m: ["3 месяца", "3 months", "3 місяці"],
+      t6m: ["6 месяцев", "6 months", "6 місяців"],
+      tytd: ["С начала года", "Year to date", "З початку року"],
+      t1y: ["1 год", "1 year", "1 рік"],
+      tall: ["За всё время", "All time", "За весь час"],
+      tool_cursor: ["Курсор", "Cursor", "Курсор"],
+      tool_trend: ["Трендовая линия", "Trend line", "Трендова лінія"],
+      tool_hline: ["Горизонтальная линия", "Horizontal line", "Горизонтальна лінія"],
+      tool_fib: ["Уровни Фибоначчи", "Fibonacci levels", "Рівні Фібоначчі"],
+      tool_rect: ["Прямоугольник", "Rectangle", "Прямокутник"],
+      tool_brush: ["Кисть", "Brush", "Пензель"],
+      tool_text: ["Текст", "Text", "Текст"],
+      tool_measure: ["Линейка", "Measure", "Лінійка"],
+      tool_zoom: ["Увеличить область", "Zoom into area", "Збільшити область"],
+      tool_magnet: ["Магнит (прилипание к ценам свечи)", "Magnet (snap to candle prices)", "Магніт (прилипання до цін свічки)"],
+      tool_stay: ["Не выходить из режима рисования", "Stay in drawing mode", "Не виходити з режиму малювання"],
+      tool_hide: ["Скрыть рисунки", "Hide drawings", "Сховати малюнки"],
+      tool_del: ["Удалить все рисунки (Ctrl+Z — отменить последний)", "Delete all drawings (Ctrl+Z — undo last)", "Видалити всі малюнки (Ctrl+Z — скасувати останній)"],
+      textPrompt: ["Текст:", "Text:", "Текст:"],
+      ud: ["д", "d", "д"], uh: ["ч", "h", "год"], um: ["мин", "min", "хв"],
+      bars: ["св.", "bars", "св."]
+    };
+    const tr = (k, v = {}) => I18N[k][LIDX[LANG]].replace(/\{(\w+)\}/g, (m, n) => n in v ? v[n] : n === "c" ? COIN.sym : m);
+    let statusKey = "";
+    const setStatus = k => { if (k !== undefined) statusKey = k; document.getElementById("status").textContent = statusKey ? tr(statusKey) : ""; };
+    const BASES = ["https://api.binance.com", "https://data-api.binance.vision"];
+    const ACCENT = "#FFFFFF";
+    const TILES = [
+      { key: "t24h", kind: "live", interval: "15m", limit: 96 },
+      { key: "t1w", kind: "live", interval: "1h", limit: 168, days: 7 },
+      { key: "t1m", kind: "live", interval: "4h", limit: 180, days: 30 },
+      { key: "t3m", kind: "daily", days: 90 },
+      { key: "t6m", kind: "daily", days: 180 },
+      { key: "tytd", kind: "daily", ytd: true },
+      { key: "t1y", kind: "daily", days: 365 },
+      { key: "tall", kind: "daily", all: true }
+    ];
+    let cur = 0, T = null, D = [], prevLine = null, advanced = false;
+
+    const $ = id => document.getElementById(id);
+    const nf = (d, extra = {}) => new Intl.NumberFormat(LOC(), { minimumFractionDigits: d, maximumFractionDigits: d, ...extra });
+    const fmtPrice = n => nf(COIN.prec).format(n);
+    const fmtPct = n => nf(2, { signDisplay: "exceptZero" }).format(n) + "%";
+    const cls = n => n > 0 ? "up" : n < 0 ? "down" : "";
+
+    async function api(path) {
+      let lastError;
+      for (const base of BASES) {
+        try {
+          const res = await fetch(base + path, { cache: "no-store" });
+          if (res.ok) return await res.json();
+          lastError = new Error("HTTP " + res.status);
+        } catch (e) { lastError = e; }
+      }
+      throw lastError;
+    }
+    const toPoints = rows => rows.map(r => ({
+      time: Math.floor(r[0] / 1000), value: parseFloat(r[4]),
+      open: parseFloat(r[1]), high: parseFloat(r[2]), low: parseFloat(r[3]), close: parseFloat(r[4])
+    }));
+
+    /* ---------- chart ---------- */
+    const chart = LightweightCharts.createChart($("chart"), {
+      autoSize: true,
+      layout: { background: { color: "transparent" }, textColor: "#8CA0B0", attributionLogo: false },
+      grid: { vertLines: { visible: false }, horzLines: { visible: false } },
+      crosshair: {
+        mode: 0,
+        vertLine: { style: 2, color: "#56697A", labelBackgroundColor: "#243240" },
+        horzLine: { style: 2, color: "#56697A", labelBackgroundColor: "#243240" }
+      },
+      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.08 } },
+      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false }
+    });
+    const series = chart.addAreaSeries({
+      lineWidth: 2, lineColor: ACCENT, topColor: ACCENT + "30", bottomColor: ACCENT + "00",
+      priceFormat: { type: "price", precision: COIN.prec, minMove: 1 / 10 ** COIN.prec }
+    });
+    const candles = chart.addCandlestickSeries({
+      visible: false,
+      upColor: "#3DD598", downColor: "#FF6B63", borderVisible: false,
+      wickUpColor: "#3DD598", wickDownColor: "#FF6B63",
+      priceFormat: { type: "price", precision: COIN.prec, minMove: 1 / 10 ** COIN.prec }
+    });
+
+    /* ---------- data ---------- */
+    async function loadDaily(sym) {
+      const get = async s => {
+        try { return toPoints(await api(`/api/v3/klines?symbol=${s}&interval=1d&limit=1000`)); }
+        catch (e) { return []; }
+      };
+      const oldSym = COINS.find(c => c.s === sym).old;
+      const [old, now] = await Promise.all([oldSym ? get(oldSym) : [], get(sym)]);
+      if (!now.length) throw new Error("no data");
+      const m = new Map();
+      old.concat(now).forEach(c => m.set(c.time, c));
+      return [...m.values()].sort((a, b) => a.time - b.time);
+    }
+
+    function startTime(t) {
+      if (t.all) return 0;
+      if (t.ytd) return new Date(new Date().getFullYear(), 0, 1) / 1000;
+      return Date.now() / 1000 - t.days * 86400;
+    }
+    function tilePct(t, last) {
+      if (t === TILES[0]) return parseFloat(T.priceChangePercent);
+      let base = D[0];
+      if (!t.all) { const ts = startTime(t); for (const c of D) { if (c.time <= ts) base = c; else break; } }
+      return (last - base.value) / base.value * 100;
+    }
+
+    /* ---------- render ---------- */
+    function renderHead() {
+      const pct = parseFloat(T.priceChangePercent), abs = parseFloat(T.priceChange);
+      $("price").textContent = fmtPrice(T.lastPrice);
+      const el = $("change");
+      el.textContent = nf(COIN.prec, { signDisplay: "exceptZero" }).format(abs) + "  " + fmtPct(pct);
+      el.className = cls(pct);
+      const d = new Date(T.closeTime);
+      const hm = d.toLocaleTimeString(LOC(), { hour: "2-digit", minute: "2-digit" });
+      $("updated").textContent = new Date().toDateString() === d.toDateString()
+        ? tr("updToday", { t: hm }) : tr("upd", { d: d.toLocaleDateString(LOC()), t: hm });
+    }
+    function renderTiles() {
+      const last = parseFloat(T.lastPrice);
+      TILES.forEach((t, i) => {
+        const p = tilePct(t, last), b = t.el.querySelector("b");
+        b.textContent = fmtPct(p);
+        b.className = cls(p);
+        t.el.setAttribute("aria-pressed", i === cur);
+      });
+    }
+    async function draw() {
+      const t = TILES[cur], my = SYMBOL;
+      let data;
+      if (t.kind === "live") {
+        data = toPoints(await api(`/api/v3/klines?symbol=${SYMBOL}&interval=${t.interval}&limit=${t.limit}`));
+      } else {
+        const ts = startTime(t);
+        data = D.filter(c => c.time >= ts);
+      }
+      if (my !== SYMBOL) return;
+      cd = data;
+      series.setData(data);
+      candles.setData(data);
+      chart.timeScale().fitContent();
+      setPrevLine();
+    }
+    function setPrevLine() {
+      if (prevLine) { prevLine.owner.removePriceLine(prevLine.line); prevLine = null; }
+      if (cur === 0 && T) {
+        const owner = advanced ? candles : series;
+        prevLine = {
+          owner, line: owner.createPriceLine({
+            price: parseFloat(T.prevClosePrice), color: "#56697A", lineWidth: 1, lineStyle: 1,
+            axisLabelVisible: true, title: tr("prev")
+          })
+        };
+      }
+    }
+    function applyMode() {
+      series.applyOptions({ visible: !advanced });
+      candles.applyOptions({ visible: advanced });
+      const b = $("adv");
+      b.setAttribute("aria-pressed", advanced);
+      b.querySelector("span").textContent = tr(advanced ? "basic" : "adv");
+      setPrevLine();
+    }
+
+    async function refresh() {
+      const my = SYMBOL;
+      try {
+        const [t, d] = await Promise.all([api(`/api/v3/ticker/24hr?symbol=${my}`), loadDaily(my)]);
+        if (my !== SYMBOL) return;
+        T = t; D = d;
+        renderHead();
+        renderTiles();
+        calcUpdate();
+        await draw();
+        if (my === SYMBOL) setStatus("");
+      } catch (e) {
+        if (my === SYMBOL) setStatus("err");
+      }
+    }
+
+    /* ---------- tiles ---------- */
+    TILES.forEach((t, i) => {
+      const b = document.createElement("button");
+      b.innerHTML = "<span></span><b>…</b>";
+      b.onclick = () => { cur = i; if (T) { renderTiles(); draw().catch(() => { }); } };
+      $("tiles").appendChild(b);
+      t.el = b;
+    });
+    TILES[0].el.setAttribute("aria-pressed", true);
+    $("adv").onclick = () => { advanced = !advanced; applyMode(); };
+
+
+    /* ---------- инструменты рисования ---------- */
+    let cd = [], drawings = [], draft = null, meas = null, tool = "cursor";
+    let magnet = false, stay = false, hideAll = false, dragging = false, startXY = [0, 0];
+    try { drawings = JSON.parse(localStorage.getItem("drw:" + SYMBOL)) || []; } catch (e) { }
+    const save = () => { try { localStorage.setItem("drw:" + SYMBOL, JSON.stringify(drawings)); } catch (e) { } };
+    const tsc = chart.timeScale(), act = () => advanced ? candles : series;
+    const TWO = ["trend", "fib", "rect", "measure", "zoom"];
+    drawings = drawings.filter(d => d.type !== "emoji");
+    const FIB = [[0, "#8CA0B0"], [0.236, "#FF6B63"], [0.382, "#F0A04B"], [0.5, "#3DD598"], [0.618, "#2FB4FF"], [0.786, "#9B8CFF"], [1, "#8CA0B0"]];
+    const IC = {
+      cursor: '<path d="M12 3v7M12 14v7M3 12h7M14 12h7"/>',
+      trend: '<path d="M6 18L18 6"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/>',
+      hline: '<path d="M3 12h18"/><circle cx="12" cy="12" r="2"/>',
+      fib: '<path d="M4 5h16M4 10h16M4 15h16M4 20h16"/>',
+      rect: '<rect x="5" y="7" width="14" height="10" rx="1"/>',
+      brush: '<path d="M4 20c3 0 5-1 6-3l8-10-3-2-9 9c-1 1-2 3-2 6z"/>',
+      text: '<path d="M6 6h12M12 6v13"/>',
+      measure: '<path d="M4 16L16 4l4 4L8 20z"/><path d="M8 12l2 2M11 9l2 2M14 6l2 2"/>',
+      zoom: '<circle cx="11" cy="11" r="6"/><path d="M16 16l5 5M11 8v6M8 11h6"/>',
+      magnet: '<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4"/>',
+      stay: '<path d="M5 19l1-4L16 5l3 3L9 18z"/><rect x="14" y="14" width="7" height="6" rx="1"/>',
+      hide: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+      del: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'
+    };
+    const DEFS = ["cursor", "trend", "hline", "fib", "rect", "brush", "text", "|", "measure", "zoom", "|", "magnet", "stay", "hide", "del"];
+
+    // время <-> логический индекс свечи (работает на любом периоде)
+    const t2l = t => {
+      const n = cd.length; let lo = 0, hi = n - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cd[m].time <= t) lo = m; else hi = m; }
+      return lo + (t - cd[lo].time) / (cd[hi].time - cd[lo].time) * (hi - lo);
+    };
+    const l2t = l => {
+      const i = Math.max(0, Math.min(cd.length - 2, Math.floor(l)));
+      return cd[i].time + (l - i) * (cd[i + 1].time - cd[i].time);
+    };
+    const X = t => tsc.logicalToCoordinate(t2l(t)), Y = p => act().priceToCoordinate(p);
+
+    const cv = document.createElement("canvas");
+    cv.style.cssText = "position:absolute;left:0;top:0;z-index:5;pointer-events:none;cursor:crosshair";
+    $("chart").appendChild(cv);
+    const ctx = cv.getContext("2d");
+
+    function pt(e) {
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (cd.length < 2) return { t: 0, p: 0, x, y };
+      let l = tsc.coordinateToLogical(x), p = act().coordinateToPrice(y);
+      if (l == null) l = 0;
+      if (magnet) {
+        l = Math.round(l);
+        const b = cd[Math.max(0, Math.min(cd.length - 1, l))];
+        p = [b.open, b.high, b.low, b.close].reduce((a, c) => Math.abs(c - p) < Math.abs(a - p) ? c : a);
+      }
+      return { t: l2t(l), p, x, y };
+    }
+
+    const line = (a, b) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
+    const dot = q => { ctx.beginPath(); ctx.arc(q[0], q[1], 3.5, 0, 7); ctx.fill(); };
+    const dur = s => {
+      s = Math.abs(s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+      return ((d ? d + " " + tr("ud") + " " : "") + (h ? h + " " + tr("uh") + " " : "") + (!d && m ? m + " " + tr("um") : "")).trim() || "0";
+    };
+    function paint(d, W) {
+      const P = d.pts.map(q => [X(q.t), Y(q.p)]);
+      if (P.some(q => q[0] == null || q[1] == null)) return;
+      const [a, b] = P;
+      ctx.strokeStyle = ctx.fillStyle = "#fff"; ctx.lineWidth = 1.5; ctx.setLineDash([]); ctx.globalAlpha = 1;
+      if (d.type === "trend") { line(a, b); dot(a); dot(b); }
+      else if (d.type === "hline") {
+        ctx.setLineDash([6, 4]); line([0, a[1]], [W, a[1]]);
+        ctx.font = "12px system-ui"; ctx.fillText(d.pts[0].p.toFixed(COIN.prec), 8, a[1] - 6);
+      }
+      else if (d.type === "rect" || d.type === "zoom") {
+        const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(a[0] - b[0]), h = Math.abs(a[1] - b[1]);
+        if (d.type === "zoom") ctx.setLineDash([5, 4]);
+        ctx.globalAlpha = 0.1; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1; ctx.strokeRect(x, y, w, h);
+      }
+      else if (d.type === "fib") {
+        const [p1, p2] = d.pts, x1 = Math.min(a[0], b[0]), x2 = Math.max(a[0], b[0]);
+        ctx.font = "12px system-ui";
+        FIB.forEach(([l, c]) => {
+          const pr = p2.p + (p1.p - p2.p) * l, y = Y(pr);
+          ctx.strokeStyle = ctx.fillStyle = c; line([x1, y], [x2, y]); ctx.fillText(l + " (" + pr.toFixed(COIN.prec) + ")", x1 + 4, y - 4);
+        });
+        ctx.strokeStyle = "#8CA0B0"; ctx.setLineDash([4, 4]); line(a, b);
+      }
+      else if (d.type === "brush") {
+        ctx.lineJoin = ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(a[0], a[1]);
+        P.forEach(q => ctx.lineTo(q[0], q[1])); ctx.stroke();
+      }
+      else if (d.type === "text") { ctx.font = "600 15px system-ui"; ctx.fillText(d.text, a[0], a[1]); }
+      else if (d.type === "measure") {
+        const [p1, p2] = d.pts, dp = p2.p - p1.p, c = dp >= 0 ? "#3DD598" : "#FF6B63";
+        const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(a[0] - b[0]), h = Math.abs(a[1] - b[1]);
+        ctx.strokeStyle = ctx.fillStyle = c; ctx.globalAlpha = 0.15; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1; line(a, b);
+        const txt = (dp >= 0 ? "+" : "−") + Math.abs(dp).toFixed(COIN.prec) + " (" + (dp / p1.p * 100).toFixed(2) + "%)  ·  " +
+          Math.round(Math.abs(t2l(p2.t) - t2l(p1.t))) + " " + tr("bars") + "  ·  " + dur(p2.t - p1.t);
+        ctx.font = "12px system-ui"; const tw = ctx.measureText(txt).width + 14, lx = x + w / 2 - tw / 2, ly = y - 28 < 0 ? y + h + 8 : y - 28;
+        ctx.fillStyle = c; ctx.fillRect(lx, ly, tw, 22); ctx.fillStyle = "#0A131A"; ctx.fillText(txt, lx + 7, ly + 15);
+      }
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    function frame() {
+      const dpr = devicePixelRatio || 1, w = cv.parentNode.clientWidth, h = cv.parentNode.clientHeight;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+        cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + "px"; cv.style.height = h + "px";
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+      const W = w - chart.priceScale("right").width(), H = h - (tsc.height ? tsc.height() : 26);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+      if (cd.length > 1) {
+        if (!hideAll) drawings.forEach(d => paint(d, W));
+        if (draft) paint(draft, W);
+        if (meas) paint(meas, W);
+      }
+      ctx.restore(); requestAnimationFrame(frame);
+    }
+    frame();
+
+    /* ---------- управление ---------- */
+    const BTN = {};
+    DEFS.forEach(d => {
+      if (d === "|") return $("tools").appendChild(document.createElement("hr"));
+      const b = document.createElement("button");
+      b.innerHTML = '<svg viewBox="0 0 24 24">' + IC[d] + "</svg>";
+      b.onclick = () => onTool(d); $("tools").appendChild(b); BTN[d] = b;
+    });
+    function setTool(id) {
+      tool = id; draft = null; dragging = false; if (id !== "cursor") meas = null;
+      if (id !== "cursor" && id !== "zoom" && id !== "measure") hideAll = false;
+      Object.keys(BTN).forEach(k => { if (!["magnet", "stay", "hide", "del"].includes(k)) BTN[k].setAttribute("aria-pressed", k === id); });
+      BTN.hide.setAttribute("aria-pressed", hideAll);
+      cv.style.pointerEvents = id === "cursor" ? "none" : "auto";
+    }
+    function onTool(id) {
+      if (id === "magnet") { magnet = !magnet; BTN.magnet.setAttribute("aria-pressed", magnet); }
+      else if (id === "stay") { stay = !stay; BTN.stay.setAttribute("aria-pressed", stay); }
+      else if (id === "hide") { hideAll = !hideAll; BTN.hide.setAttribute("aria-pressed", hideAll); }
+      else if (id === "del") { drawings = []; meas = null; draft = null; save(); }
+      else setTool(id);
+    }
+    const after = () => { if (!stay) setTool("cursor"); };
+    const add = d => { drawings.push(d); save(); after(); };
+    function finish() {
+      const d = draft; draft = null; dragging = false;
+      if (d.type === "zoom") {
+        const a = t2l(d.pts[0].t), b = t2l(d.pts[1].t);
+        if (Math.abs(a - b) > 1) tsc.setVisibleLogicalRange({ from: Math.min(a, b), to: Math.max(a, b) });
+      } else if (d.type === "measure") meas = d;
+      else if (d.type !== "brush" || d.pts.length > 2) { drawings.push(d); save(); }
+      after();
+    }
+    cv.onpointerdown = e => {
+      const p = pt(e);
+      if (tool === "hline") return add({ type: "hline", pts: [p] });
+      if (tool === "text") { const s = prompt(tr("textPrompt")); if (s) add({ type: "text", pts: [p], text: s }); return; }
+      if (tool === "brush") { draft = { type: "brush", pts: [p] }; dragging = true; cv.setPointerCapture(e.pointerId); return; }
+      if (draft) return finish();
+      draft = { type: tool, pts: [p, p] }; startXY = [p.x, p.y]; meas = null;
+    };
+    cv.onpointermove = e => {
+      if (!draft) return; const p = pt(e);
+      if (tool === "brush") { if (dragging) draft.pts.push(p); } else draft.pts[1] = p;
+    };
+    cv.onpointerup = e => {
+      if (!draft) return;
+      if (tool === "brush") return finish();
+      const r = cv.getBoundingClientRect();
+      if (Math.hypot(e.clientX - r.left - startXY[0], e.clientY - r.top - startXY[1]) > 8) finish();
+    };
+    addEventListener("keydown", e => {
+      if (e.key === "Escape") { meas = null; setTool("cursor"); }
+      if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") { drawings.pop(); save(); }
+    });
+    BTN.cursor.setAttribute("aria-pressed", true);
+
+    /* ---------- калькулятор ---------- */
+    const cAmt = $("cAmt"), cVal = $("cVal"), cBuy = $("cBuy"), cRes = $("cRes");
+    const num = v => parseFloat(String(v).replace(/\s/g, "").replace(",", "."));
+    const out = (n, d) => n.toLocaleString(LOC(), { maximumFractionDigits: d, useGrouping: false });
+    const lastPrice = () => T ? parseFloat(T.lastPrice) : NaN;
+    function loadCalc() {
+      cAmt.value = cVal.value = cBuy.value = "";
+      try {
+        const raw = localStorage.getItem("calc:" + SYMBOL) ?? (SYMBOL === "GRAMUSDT" ? localStorage.getItem("calc") : null);
+        const c = JSON.parse(raw) || {}; cAmt.value = c.a || ""; cBuy.value = c.b || "";
+      } catch (e) { }
+    }
+    loadCalc();
+    function calcRes() {
+      const a = num(cAmt.value), b = num(cBuy.value), p = lastPrice();
+      cRes.className = "res";
+      if (!(p > 0)) { cRes.textContent = ""; return; }
+      if (a > 0 && b > 0) {
+        const pl = a * (p - b), pc = (p / b - 1) * 100;
+        cRes.className = "res " + (pl >= 0 ? "up" : "down");
+        cRes.textContent = (pl >= 0 ? tr("profit") + " +" : tr("loss") + " −") + out(Math.abs(pl), 2) + " USDT (" + fmtPct(pc) + ")";
+      } else cRes.textContent = tr("now", { p: fmtPrice(p) });
+    }
+    function calcFromAmt() { const a = num(cAmt.value), p = lastPrice(); cVal.value = a >= 0 && p > 0 ? out(a * p, 2) : ""; calcRes(); }
+    function calcFromVal() { const v = num(cVal.value), p = lastPrice(); cAmt.value = v >= 0 && p > 0 ? out(v / p, 4) : ""; calcRes(); }
+    const calcSave = () => { try { localStorage.setItem("calc:" + SYMBOL, JSON.stringify({ a: cAmt.value, b: cBuy.value })); } catch (e) { } };
+    cAmt.oninput = () => { calcFromAmt(); calcSave(); };
+    cVal.oninput = () => { calcFromVal(); calcSave(); };
+    cBuy.oninput = () => { calcRes(); calcSave(); };
+    const calcUpdate = () => { if (document.activeElement === cVal) calcRes(); else calcFromAmt(); };
+    $("calcBtn").onclick = () => {
+      const open = $("calc").hidden; $("calc").hidden = !open; $("calcBtn").setAttribute("aria-pressed", open); if (open) cAmt.focus();
+    };
+
+    /* ---------- монеты и язык ---------- */
+    function renderCoinIcon() {
+      $("coinSvg").innerHTML = logo(COIN);
+      $("coinBtnLogo").innerHTML = logo(COIN);
+    }
+    function applyLang() {
+      document.documentElement.lang = LANG;
+      document.querySelectorAll("[data-i18n]").forEach(e => e.textContent = tr(e.dataset.i18n));
+      document.querySelectorAll("[data-i18n-ph]").forEach(e => e.placeholder = tr(e.dataset.i18nPh));
+      document.querySelectorAll("[data-i18n-aria]").forEach(e => e.setAttribute("aria-label", tr(e.dataset.i18nAria)));
+      document.title = COIN.tt + " — " + tr("chart");
+      $("name").textContent = COIN.name;
+      $("symTag").textContent = COIN.s;
+      $("subName").textContent = tr("formerly");
+      $("subDot").hidden = $("subName").hidden = !COIN.old;
+      $("cUnit").textContent = COIN.sym;
+      renderCoinIcon();
+      TILES.forEach(t => t.el.querySelector("span").textContent = tr(t.key));
+      Object.keys(BTN).forEach(k => { const s = tr("tool_" + k); BTN[k].title = s; BTN[k].setAttribute("aria-label", s); });
+      $("langBtnTxt").textContent = LANG_LIST.find(l => l[0] === LANG)[1];
+      $("coinBtnTxt").textContent = COIN.sym;
+      document.querySelectorAll("#langMenu button").forEach(b => b.setAttribute("aria-selected", b.dataset.l === LANG));
+      document.querySelectorAll("#coinMenu button").forEach(b => b.setAttribute("aria-selected", b.dataset.s === SYMBOL));
+      applyMode();
+      if (T) { renderHead(); renderTiles(); calcRes(); }
+      setStatus();
+    }
+    function selectCoin(c) {
+      if (c.s === SYMBOL) return;
+      COIN = c; SYMBOL = c.s;
+      try { localStorage.setItem("coin", SYMBOL); } catch (e) { }
+      T = null; D = []; cd = [];
+      series.setData([]); candles.setData([]);
+      if (prevLine) { prevLine.owner.removePriceLine(prevLine.line); prevLine = null; }
+      const pf = { priceFormat: { type: "price", precision: c.prec, minMove: 1 / 10 ** c.prec } };
+      series.applyOptions(pf); candles.applyOptions(pf);
+      try { drawings = JSON.parse(localStorage.getItem("drw:" + SYMBOL)) || []; } catch (e) { drawings = []; }
+      draft = null; meas = null; setTool("cursor");
+      loadCalc();
+      $("price").textContent = "…"; $("change").textContent = ""; $("updated").textContent = ""; cRes.textContent = "";
+      TILES.forEach(t => { const b = t.el.querySelector("b"); b.textContent = "…"; b.className = ""; });
+      setStatus("");
+      applyLang();
+      refresh();
+    }
+    const menus = [["coinBtn", "coinMenu"], ["langBtn", "langMenu"]].map(([b, m]) => [$(b), $(m)]);
+    const closeMenus = () => menus.forEach(([b, m]) => { m.hidden = true; b.setAttribute("aria-expanded", false); });
+    menus.forEach(([b, m]) => b.onclick = e => {
+      e.stopPropagation(); const open = m.hidden; closeMenus();
+      m.hidden = !open; b.setAttribute("aria-expanded", open);
+    });
+    document.addEventListener("click", closeMenus);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenus(); });
+    COINS.forEach(c => {
+      const b = document.createElement("button");
+      b.setAttribute("role", "option"); b.dataset.s = c.s;
+      b.innerHTML = `<svg class="lg" viewBox="0 0 96 96" aria-hidden="true">${logo(c)}</svg>${c.sym}<small>${c.name}</small>`;
+      b.onclick = () => { closeMenus(); selectCoin(c); }; $("coinMenu").appendChild(b);
+    });
+    LANG_LIST.forEach(([code, label, name]) => {
+      const b = document.createElement("button");
+      b.setAttribute("role", "option"); b.dataset.l = code;
+      b.innerHTML = `${label}<small>${name}</small>`;
+      b.onclick = () => {
+        closeMenus(); LANG = code; try { localStorage.setItem("lang", LANG); } catch (e) { }
+        applyLang();
+      };
+      $("langMenu").appendChild(b);
+    });
+    applyLang();
+
+    refresh();
+    setInterval(refresh, 60000);
+  </script>
+</body>
+
+</html>
